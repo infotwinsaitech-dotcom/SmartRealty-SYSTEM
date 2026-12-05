@@ -1747,5 +1747,41 @@ if (navbar && window.innerWidth < 768 && !window.SMART_NAV_PAGE) {
 </script>
 
 {% block extra_js %}{% endblock %}
+<!-- Search bar: sirf space ho to button gayab + search block -->
+<script>
+(function () {
+    document.querySelectorAll('.search-bar').forEach(function (bar) {
+        var input = bar.querySelector('input[name="location"]');
+        var btn = bar.querySelector('.search-btn');
+        var form = bar.closest('form') || bar.querySelector('form');
+        if (!input) return;
+
+        // Value me kuch likha hai, par sirf space hain?
+        function isSpaceOnly() {
+            return input.value.length > 0 && input.value.trim() === '';
+        }
+
+        function refresh() {
+            if (btn) btn.style.display = isSpaceOnly() ? 'none' : '';
+        }
+
+        input.addEventListener('input', refresh);
+        refresh();
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (isSpaceOnly()) {
+                    // Enter dabane pe bhi search nahi hoga
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    return;
+                }
+                // Aage-peeche ke extra space hata do
+                input.value = input.value.trim();
+            }, true);
+        }
+    });
+})();
+</script>
 </body>
 </html>

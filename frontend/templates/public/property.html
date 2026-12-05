@@ -651,7 +651,7 @@ function fetchSuggestions(term) {
 if (searchInput) {
     searchInput.addEventListener('input', function() {
         // Shuru me space allow nahi, aur beech me multiple spaces ek ban jaye
-        this.value = this.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ');
+        
 
         const term = this.value.trim();
         clearTimeout(suggestDebounce);
