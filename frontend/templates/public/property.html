@@ -634,7 +634,15 @@ function fetchSuggestions(term) {
         signal: suggestAbortController.signal
     })
     .then(r => r.json())
-    .then(data => renderSuggestions(data.results))
+    .then(data => {
+        // Agar response aate time input khali/space-only ho gaya, to kuch mat dikhao
+        if (!searchInput.value.trim()) {
+            suggestionsBox.classList.add('hidden');
+            suggestionsBox.innerHTML = '';
+            return;
+        }
+        renderSuggestions(data.results);
+    })
     .catch(err => {
         if (err.name !== 'AbortError') console.error('Suggestion fetch failed', err);
     });
@@ -642,10 +650,16 @@ function fetchSuggestions(term) {
 
 if (searchInput) {
     searchInput.addEventListener('input', function() {
+        // Shuru me space allow nahi, aur beech me multiple spaces ek ban jaye
+        this.value = this.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ');
+
         const term = this.value.trim();
         clearTimeout(suggestDebounce);
+        if (suggestAbortController) suggestAbortController.abort();  // purani request cancel
+
         if (term.length === 0) {
             suggestionsBox.classList.add('hidden');
+            suggestionsBox.innerHTML = '';
             return;
         }
         suggestDebounce = setTimeout(() => fetchSuggestions(term), 250);
@@ -688,7 +702,15 @@ if (searchInput) {
         }
     });
 }
-
+// Sirf space ya khali search submit na ho
+const filterFormEl = document.getElementById('filterForm');
+if (filterFormEl && searchInput) {
+    filterFormEl.addEventListener('submit', function(e) {
+        searchInput.value = searchInput.value.trim();
+    });
+    // Search button / Enter dabane pe agar input me kuch nahi hai, to bhi filters
+    // (category etc.) ke saath form chalega, lekin location khali hi jayega, space nahi.
+}
 // Tab Switch - updates UI only, does NOT submit the form.
 // Used both on click and on initial page load (via DOMContentLoaded).
 function switchTabUI(tab) {

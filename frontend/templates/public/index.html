@@ -43,7 +43,9 @@
         <!-- Search Bar -->
         <form method="GET" action="{% url 'property_list' %}" class="search-bar" style="margin-bottom: var(--space-md);" onclick="event.stopPropagation()">
             <span class="material-icons-round" style="color: var(--color-text-light); font-size:20px;">search</span>
-            <input type="text" name="location" placeholder="Search by location, project, or builder...">
+            <input type="text" name="location" placeholder="Search by location, project, or builder..."
+       autocomplete="off"
+       oninput="this.value=this.value.replace(/^\s+/, '').replace(/\s{2,}/g,' ')">
             <button type="submit" class="search-btn">Search</button>
         </form>
 
