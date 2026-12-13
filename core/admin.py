@@ -23,6 +23,33 @@ class PropertyAdmin(admin.ModelAdmin):
     inlines = [PropertyImageInline, FloorPlanInline]
     search_fields = ['title', 'project_name', 'location']
 
+    # List page se hi tick / order badal sakte ho (open kiye bina)
+    list_display = ['title', 'project_name', 'location', 'builder',
+                    'is_verified', 'list_order', 'is_demanding', 'demanding_order']
+    list_editable = ['is_verified', 'list_order', 'is_demanding', 'demanding_order']
+    list_filter = ['is_verified', 'is_demanding', 'status']
+    ordering = ['list_order', '-created_at']
+
+    # Similar projects ke liye dual-box selector
+    filter_horizontal = ['similar_projects']
+
+    fieldsets = (
+        ('Admin Controls', {
+            'fields': ('is_verified', 'list_order', 'is_demanding',
+                       'demanding_order', 'similar_projects'),
+        }),
+        ('Property Details', {
+            'fields': (
+                'title', 'slug', 'project_name', 'builder', 'builder_name',
+                'location', 'property_type', 'status', 'price', 'price_unit',
+                'starting_price', 'max_price', 'beds', 'baths', 'sqft',
+                'configuration', 'description', 'highlights',
+                'rera_number', 'possession', 'possession_date',
+                'map_link', 'sales_head_number', 'amenities',
+            ),
+        }),
+    )
+
 
 admin.site.register(Property, PropertyAdmin)
 

@@ -98,6 +98,119 @@
 <!-- ============================================
    FEATURED PROPERTIES
    ============================================ -->
+{% if demanding_properties %}
+<style>
+.dm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:20px}
+.dm-card{display:flex;background:var(--color-surface);border:1px solid var(--color-border);border-radius:20px;
+  overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.08);transition:transform .2s,box-shadow .2s}
+.dm-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(15,23,42,.14)}
+.dm-media{position:relative;flex:0 0 42%;min-height:240px;background:var(--color-bg-soft)}
+.dm-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dm-media-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--color-text-light)}
+.dm-verified{position:absolute;top:12px;left:12px;display:inline-flex;align-items:center;gap:4px;padding:5px 10px;
+  border-radius:10px;background:#fff;color:var(--color-gold-dark);font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.dm-verified .material-icons-round{font-size:15px}
+.dm-heart{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:12px;border:0;background:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);color:var(--color-navy-muted)}
+.dm-heart.active{color:var(--color-danger)}
+.dm-body{flex:1;padding:18px 20px;display:flex;flex-direction:column;min-width:0}
+.dm-title{font-size:1.25rem;font-weight:800;color:var(--color-navy);line-height:1.25;margin:0 0 4px}
+.dm-title a{color:inherit;text-decoration:none}
+.dm-sub{display:flex;align-items:flex-start;gap:4px;font-size:.85rem;color:var(--color-text-muted);margin-bottom:6px}
+.dm-sub .material-icons-round{font-size:16px;margin-top:1px}
+.dm-by{font-size:.85rem;color:var(--color-text-muted);margin-bottom:10px}
+.dm-by b{color:var(--color-navy);text-transform:uppercase;letter-spacing:.02em}
+.dm-price{font-size:1.4rem;font-weight:800;color:var(--color-navy)}
+.dm-type{font-size:.85rem;font-weight:700;color:var(--color-gold-dark);margin:2px 0 10px}
+.dm-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--color-text-muted);
+  padding-bottom:12px;border-bottom:1px solid var(--color-border)}
+.dm-meta span{display:inline-flex;align-items:center;gap:5px}
+.dm-meta .material-icons-round{font-size:17px}
+.dm-actions{display:flex;gap:10px;margin-top:auto;padding-top:14px}
+.dm-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;
+  font-weight:700;font-size:.9rem;text-decoration:none;transition:opacity .15s}
+.dm-btn:hover{opacity:.9}
+.dm-call{background:var(--color-navy);color:#fff}
+.dm-wa{background:#25D366;color:#fff}
+.dm-btn .material-icons-round{font-size:18px}
+@media (max-width:560px){
+  .dm-grid{grid-template-columns:1fr}
+  .dm-card{flex-direction:column}
+  .dm-media{flex:none;height:210px;min-height:210px}
+  .dm-body{padding:16px}
+}
+</style>
+
+<section class="section-pad" style="background: var(--color-bg-tint);">
+    <div class="container-app">
+        <div class="section-header">
+            <span class="label">
+                <span class="material-icons-round" style="font-size:16px">local_fire_department</span>
+                Most Wanted
+            </span>
+            <h2>Demanding Projects</h2>
+            <p>Sabse zyada pasand kiye jaane wale projects, seedha call ya WhatsApp karo.</p>
+            <div class="gold-line"></div>
+        </div>
+
+        <div class="dm-grid">
+            {% for property in demanding_properties %}
+            <div class="dm-card reveal">
+                <div class="dm-media">
+                    <a href="{{ property.get_absolute_url }}" aria-label="{{ property.project_name|default:property.title }}">
+                        {% if property.thumbnail %}
+                        {% cloudinary_url property.thumbnail width=700 height=600 crop='fill' as dm_img %}
+                        <img src="{{ dm_img }}" alt="{{ property.project_name|default:property.title }} in {{ property.location }}, Ahmedabad" loading="lazy">
+                        {% else %}
+                        <div class="dm-media-fallback"><span class="material-icons-round" style="font-size:48px">apartment</span></div>
+                        {% endif %}
+                    </a>
+                    {% if property.is_verified %}
+                    <span class="dm-verified"><span class="material-icons-round">verified</span>Verified</span>
+                    {% endif %}
+                    <button type="button" class="dm-heart {% if property.id in user_wishlist_ids %}active{% endif %}"
+                            onclick="event.preventDefault(); toggleWishlist({{ property.id }}, this)" aria-label="Add to wishlist">
+                        <span class="material-icons-round">{% if property.id in user_wishlist_ids %}favorite{% else %}favorite_border{% endif %}</span>
+                    </button>
+                </div>
+
+                <div class="dm-body">
+                    <h3 class="dm-title"><a href="{{ property.get_absolute_url }}">{{ property.project_name|default:property.title }}</a></h3>
+                    <div class="dm-sub">
+                        <span class="material-icons-round">location_on</span>
+                        <span>{% if property.beds %}{{ property.beds }} BHK {% endif %}{{ property.get_property_types_list.0|default:"Property" }} for Sale in {{ property.location }}, Ahmedabad</span>
+                    </div>
+                    <div class="dm-by">by
+                        <b>{% if property.builder_name %}{{ property.builder_name }}{% elif property.builder %}{{ property.builder.get_full_name|default:property.builder.username }}{% endif %}</b>
+                    </div>
+
+                    <div class="dm-price">{% if property.price == "Price on Request" %}Price on Request{% else %}₹{{ property.price }} {{ property.price_unit|default:"L" }}{% endif %}</div>
+                    <div class="dm-type">{{ property.get_property_types_display }}</div>
+
+                    <div class="dm-meta">
+                        {% if property.beds %}<span><span class="material-icons-round">bed</span>{{ property.beds }} bed</span>{% endif %}
+                        {% if property.baths %}<span><span class="material-icons-round">bathtub</span>{{ property.baths }} baths</span>{% endif %}
+                        {% if property.sqft %}<span><span class="material-icons-round">square_foot</span>{{ property.sqft }} Sq.ft</span>{% endif %}
+                        {% if property.possession %}<span><span class="material-icons-round">event</span>{{ property.possession }}</span>{% endif %}
+                    </div>
+
+                    {% if property.sales_head_number %}
+                    <div class="dm-actions">
+                        <a href="tel:{{ property.sales_head_number }}" class="dm-btn dm-call">
+                            <span class="material-icons-round">call</span>Call
+                        </a>
+                        <a href="https://wa.me/91{{ property.sales_head_number }}" target="_blank" rel="noopener" class="dm-btn dm-wa">
+                            <span class="material-icons-round">chat</span>WhatsApp
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 <section class="section-pad" style="background: var(--color-bg);">
     <div class="container-app">
         <div class="section-header">

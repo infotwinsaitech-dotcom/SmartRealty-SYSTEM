@@ -128,6 +128,28 @@ class Property(models.Model):
         null=True,
         default="Ready to Move"
     )
+    # ===== NEW FIELDS =====
+    is_verified = models.BooleanField(
+        default=False,
+        help_text="Tick  to card  Verified tag show"
+    )
+    list_order = models.PositiveIntegerField(
+        "Property list order", null=True, blank=True,
+        help_text="1 = sabse upar. Khali chhodoge to order wale projects ke neeche dikhega"
+    )
+    is_demanding = models.BooleanField(
+        default=False,
+        help_text="Tick karoge to home page ke Demanding Projects me dikhega"
+    )
+    demanding_order = models.PositiveIntegerField(
+        "Demanding order", null=True, blank=True,
+        help_text="1 = sabse pehle. Khali chhodoge to order wale ke neeche"
+    )
+    similar_projects = models.ManyToManyField(
+        'self', symmetrical=False, blank=True, related_name='similar_from',
+        help_text="Sirf yahi projects 'Similar Properties' me dikhenge"
+    )
+
 
     map_link = models.TextField(blank=True, null=True)
     configuration = models.CharField(max_length=100, blank=True, null=True)
@@ -240,6 +262,45 @@ class Property(models.Model):
             return num * Decimal("10000000")
         else:  # default: Lakh
             return num * Decimal("100000")
+        
+    def get_possession_bucket(self):
+        from datetime import date
+        text = (self.possession or "").strip()
+        if not text:
+            return ""
+        low = text.lower()
+
+        if "ready" in low:
+            return "Ready to Move"
+        for label in ("Upto 1 Year", "Upto 2 Years", "2+ Years"):
+            if low == label.lower():
+                return label
+
+        months = ["jan", "feb", "mar", "apr", "may", "jun",
+                  "jul", "aug", "sep", "oct", "nov", "dec"]
+        y = re.search(r"(20\d{2})", low)
+        if not y:
+            return ""
+        year = int(y.group(1))
+
+        m = re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*", low)
+        if m:
+            month = months.index(m.group(1)) + 1
+        else:
+            n = re.search(r"\b(0?[1-9]|1[0-2])\s*[/\-]\s*20\d{2}", low)
+            month = int(n.group(1)) if n else 12
+
+        today = date.today()
+        diff = (year - today.year) * 12 + (month - today.month)
+        if diff <= 0:
+            return "Ready to Move"
+        if diff <= 12:
+            return "Upto 1 Year"
+        if diff <= 24:
+            return "Upto 2 Years"
+        return "2+ Years"
+
+    
 
     def save(self, *args, **kwargs):
         if not self.slug:

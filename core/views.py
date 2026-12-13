@@ -27,7 +27,7 @@ from django.contrib.auth import authenticate, login, logout, get_user_model, upd
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.contrib.auth.hashers import make_password
-from django.db.models import Sum, Count, Q, Value, IntegerField, Case, When
+from django.db.models import Sum, Count, Q, F, Value, IntegerField, Case, When
 from django.db import transaction
 from django.db.models.functions import ExtractMonth
 from django.db.models.signals import post_save
@@ -308,10 +308,16 @@ def home(request):
     seo_context = get_seo_explore_context(
         Property.objects.filter(status='Available')
     )
+    demanding_properties = list(
+        Property.objects.filter(is_demanding=True)
+        .select_related('builder')
+        .order_by(F('demanding_order').asc(nulls_last=True), '-updated_at')[:6]
+    )
 
     context = {
         "properties": properties,
         "advertisements": advertisements,
+        "demanding_properties": demanding_properties, 
     }
     context.update(seo_context)
 
@@ -482,9 +488,8 @@ def property_detail(request, id, slug=None):
             if cleaned:
                 highlights_list.append(cleaned)
     
-    similar_properties = Property.objects.filter(
-        location=property.location
-    ).exclude(id=property.id).select_related('builder')[:3]
+    # Sirf wahi projects jo builder/admin ne select kiye hain (auto recommendation band)
+    similar_properties = property.similar_projects.select_related('builder')[:6]
     if request.method == "POST" and request.POST.get("form_type") == "review":
         reviewer_name = sanitize_input(request.POST.get("reviewer_name"))
         reviewer_type = sanitize_input(request.POST.get("reviewer_type", "Owner"))
@@ -799,8 +804,6 @@ def property_list(request):
                 type_query |= Q(property_type__iexact=t) | Q(property_type__icontains=t)
             filters &= type_query
 
-    if possession:
-        filters &= Q(possession__icontains=possession)
 
     properties = properties.filter(filters)
 
@@ -840,8 +843,6 @@ def property_list(request):
                 for t in types:
                     type_query |= Q(property_type__iexact=t) | Q(property_type__icontains=t)
                 base_qs = base_qs.filter(type_query)
-        if possession:
-            base_qs = base_qs.filter(possession__icontains=possession)
 
         term = (location or query)[:3]
         nearest = base_qs.filter(
@@ -850,6 +851,10 @@ def property_list(request):
             Q(project_name__icontains=term)
         ).order_by('-created_at')
         properties = list(nearest)
+
+    # POSSESSION: text ('Dec, 2028') ko bucket me badal ke filter karo
+    if possession:
+        properties = [p for p in properties if p.get_possession_bucket() == possession]
 
     # PRICE (price is stored as text like "50 Lakh", "1.2 Cr" — compare using get_price_numeric()):
     #  - Both min & max given  -> hard range filter (a real "between X and Y" search)
@@ -906,6 +911,10 @@ def property_list(request):
                 price_distance = abs(float(p.get_price_numeric()) - price_target)
             return (bed_distance, price_distance)
         properties = sorted(properties, key=sort_key)
+            # Jin properties me project_name hai wo pehle, baaki neeche (baaki order same rahega)
+            # Jin properties ka list_order daala hai wo (1,2,3...) upar, baaki neeche (unka purana order same rahega)
+    properties.sort(key=lambda p: (p.list_order is None, p.list_order or 0))
+
 
     page_obj = get_paginated_queryset(properties, request)
 
@@ -2486,6 +2495,7 @@ def builder_property_detail(request, id):
         "leads": leads,
         "gallery_images": gallery_images,  # N+1 FIX: Pre-loaded list
         "gallery_count": len(gallery_images),
+        
     })
 
 def _update_property(request, property):
@@ -2585,7 +2595,12 @@ def _update_property(request, property):
             else:
                 messages.error(request, f"{field.title()}: {msg}")
 
+        # possession_date bhi sync karo (detail page isi ko dikhata hai) – pehle edit me update nahi hota tha
+    property.possession_date = property.possession
     property.save()
+    
+    
+
 
     # New gallery images uploaded directly to Cloudinary from the browser
     for public_id in request.POST.getlist("gallery_public_ids"):
