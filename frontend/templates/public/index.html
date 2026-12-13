@@ -100,6 +100,21 @@
    ============================================ -->
 {% if demanding_properties %}
 <style>
+.dm-head{text-align:center;margin-bottom:32px}
+.dm-head-label{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:999px;
+  background:linear-gradient(135deg,var(--color-gold),var(--color-gold-dark));color:#fff;
+  font-size:.95rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  box-shadow:0 6px 18px rgba(212,175,55,.35)}
+.dm-head-label .material-icons-round{font-size:22px}
+.dm-head-title{margin:14px 0 0;font-size:2.6rem;font-weight:900;line-height:1.15;
+  color:var(--color-navy);letter-spacing:-.01em}
+.dm-head-line{width:90px;height:5px;border-radius:999px;margin:14px auto 0;
+  background:linear-gradient(90deg,var(--color-gold),var(--color-gold-dark))}
+@media (max-width:560px){
+  .dm-head{margin-bottom:24px}
+  .dm-head-label{font-size:.8rem;padding:6px 16px}
+  .dm-head-title{font-size:1.9rem}
+}
 .dm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:20px}
 .dm-card{display:flex;background:var(--color-surface);border:1px solid var(--color-border);border-radius:20px;
   overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.08);transition:transform .2s,box-shadow .2s}
@@ -143,15 +158,14 @@
 
 <section class="section-pad" style="background: var(--color-bg-tint);">
     <div class="container-app">
-        <div class="section-header">
-            <span class="label">
-                <span class="material-icons-round" style="font-size:16px">local_fire_department</span>
-                Most Wanted
-            </span>
-            <h2>Demanding Projects</h2>
-            <p>Sabse zyada pasand kiye jaane wale projects, seedha call ya WhatsApp karo.</p>
-            <div class="gold-line"></div>
-        </div>
+        <div class="dm-head">
+    <span class="dm-head-label">
+        <span class="material-icons-round">local_fire_department</span>
+        Most Wanted
+    </span>
+    <h2 class="dm-head-title">Demanding Projects</h2>
+    <div class="dm-head-line"></div>
+</div>
 
         <div class="dm-grid">
             {% for property in demanding_properties %}
